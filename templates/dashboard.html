@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Truthfulness Classifier – Dashboard</title>
+  <link rel="stylesheet"
+        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+  <style>
+    body { padding: 20px; }
+    .plot-img { max-width: 100%; height: auto; margin-bottom: 10px; }
+    .section-title { margin-top: 30px; margin-bottom: 15px; }
+    pre { white-space: pre-wrap; }
+    details summary {
+      cursor: pointer;
+      font-weight: 600;
+      margin-bottom: 5px;
+    }
+    details {
+      margin-bottom: 10px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container-fluid">
+    <h1 class="mb-4">📊 Truthfulness Classifier – Dashboard</h1>
+
+    <!-- Row 1: Overview + Misclassified summary -->
+    <div class="row mb-4">
+      <div class="col-md-6">
+        <h3 class="section-title">🧠 Project Overview</h3>
+        <p>
+          Binary classifier to predict whether a statement is
+          <strong>truthful (1)</strong> or <strong>non-truthful (0)</strong>,
+          using statement text plus metadata (subjects, speaker, context, etc.).
+        </p>
+        <ul>
+          <li>TF-IDF text features (1–2 grams, up to ~30k features).</li>
+          <li>Linear models: LogisticRegression, LinearSVC, SGDClassifier.</li>
+          <li>Best model selected on Macro F1 to ensure balanced performance.</li>
+          <li>Best model saved to: <code>truth_classifier/model.pkl</code></li>
+          <li>Model comparison logged in: <code>eda/train_results.csv</code></li>
+        </ul>
+      </div>
+
+      <div class="col-md-6">
+        <h3 class="section-title">❌ Misclassified Summary</h3>
+        {% if mis_summary %}
+          <p>Total misclassified on test set:
+            <strong>{{ mis_summary.total_misclassified }}</strong>
+          </p>
+          {% if mis_summary.by_pair %}
+          <table class="table table-sm table-bordered w-auto">
+            <thead>
+              <tr>
+                <th>True</th>
+                <th>Predicted</th>
+                <th>Count</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in mis_summary.by_pair %}
+              <tr>
+                <td>{{ row.y_true }}</td>
+                <td>{{ row.y_pred }}</td>
+                <td>{{ row.count }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+          {% endif %}
+          <p><a href="/misclassified">View detailed misclassified examples</a></p>
+        {% else %}
+          <p>No misclassified summary available. Run training first.</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <hr/>
+
+    <!-- Row 2: Model comparison + metric explanation (collapsible) -->
+    <div class="row mb-4">
+      <div class="col-md-7">
+        <h3 class="section-title">⚖️ Model Comparison</h3>
+        {% if train_results is not none %}
+          <table class="table table-striped table-sm">
+            <thead>
+              <tr>
+                <th>Model</th>
+                <th>Accuracy</th>
+                <th>Macro F1</th>
+                <th>F1 Positive</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in train_results.to_dict(orient="records") %}
+              <tr>
+                <td>{{ row.model }}</td>
+                <td>{{ "%.3f"|format(row.accuracy) }}</td>
+                <td>{{ "%.3f"|format(row.macro_f1) }}</td>
+                <td>{{ "%.3f"|format(row.f1_positive) }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        {% else %}
+          <p>No <code>train_results.csv</code> found. Run training first.</p>
+        {% endif %}
+      </div>
+
+      <div class="col-md-5">
+        <h3 class="section-title">📏 Metrics – Collapsible Explanation</h3>
+        <details>
+          <summary>Why these metrics? (click to expand)</summary>
+          <pre>{{ metrics_explanation }}</pre>
+        </details>
+      </div>
+    </div>
+
+    <!-- Row 3: Model choice & tuning rationale (collapsible) -->
+    <div class="row mb-4">
+      <div class="col-md-7">
+        <h3 class="section-title">🤖 Model Choice – Collapsible Explanation</h3>
+        <details>
+          <summary>Why these three models? (click to expand)</summary>
+          <pre>{{ model_choice_explanation }}</pre>
+        </details>
+      </div>
+      <div class="col-md-5">
+        <h3 class="section-title">🎯 Tuning Decision – Collapsible Explanation</h3>
+        <details>
+          <summary>Is further tuning required? (click to expand)</summary>
+          <pre>{{ tuning_comment }}</pre>
+        </details>
+      </div>
+    </div>
+
+    <hr/>
+
+    <!-- Row 4: EDA & Model Plots -->
+    <div class="row mb-2">
+      <div class="col-12">
+        <h3 class="section-title" id="plot-explanations">📉 EDA & Model Plots (with Explanations)</h3>
+        {% if plot_files %}
+          <p class="text-muted">
+            Below are all plots generated by <code>eda/eda.py</code>. Each plot has its own
+            collapsible explanation so the dashboard stays clean.
+          </p>
+          <div class="row">
+            {% for img in plot_files %}
+              <div class="col-md-6">
+                <div class="card mb-4">
+                  <div class="card-body">
+                    <h5 class="card-title">{{ img }}</h5>
+                    <img src="{{ url_for('plots', filename=img) }}" class="plot-img" />
+                    <details>
+                      <summary>Show explanation for this plot</summary>
+                      {% if plot_explanations.get(img) %}
+                        <p class="mt-2">{{ plot_explanations[img] }}</p>
+                      {% else %}
+                        <p class="mt-2">EDA diagnostic plot used to understand data distribution and model behavior.</p>
+                      {% endif %}
+                    </details>
+                  </div>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p>No plots found in <code>eda/plots</code>. Run EDA first.</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <hr/>
+
+    <!-- Row 5: Live Prediction Demo -->
+    <div class="row mb-4">
+      <div class="col-12">
+        <h3 class="section-title">🔮 Live Prediction Demo</h3>
+        <p>
+          Paste a JSON payload matching the input schema and submit to see the model's prediction.
+          This uses the same pipeline and <code>truth_classifier/model.pkl</code> that were used for evaluation.
+        </p>
+
+        <form method="post">
+          <div class="mb-3">
+            <label for="payload" class="form-label">Input JSON</label>
+            <textarea class="form-control" id="payload" name="payload" rows="8">{{ payload_text }}</textarea>
+            <div class="form-text">
+              Example keys: <code>statement</code>, <code>subjects</code>, <code>speaker_name</code>,
+              <code>speaker_job</code>, <code>speaker_state</code>,
+              <code>speaker_affiliation</code>, <code>statement_context</code>.
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary">Predict</button>
+        </form>
+
+        {% if prediction_error %}
+          <div class="alert alert-danger mt-3">
+            <strong>Error:</strong> {{ prediction_error }}
+          </div>
+        {% endif %}
+
+        {% if prediction_output is not none %}
+          <div class="alert alert-success mt-3">
+            <h5 class="mb-2">Prediction Output</h5>
+            <pre>{{ prediction_output | tojson(indent=2) }}</pre>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+
+  </div>
+
+</body>
+</html>
+
+
+

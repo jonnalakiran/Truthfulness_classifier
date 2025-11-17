@@ -1,0 +1,13 @@
+README.md
+setup.py
+truth_classifier/__init__.py
+truth_classifier/modification.py
+truth_classifier/prediction.py
+truth_classifier/preprocessing.py
+truth_classifier/training.py
+truth_classifier/utils.py
+truth_classifier.egg-info/PKG-INFO
+truth_classifier.egg-info/SOURCES.txt
+truth_classifier.egg-info/dependency_links.txt
+truth_classifier.egg-info/requires.txt
+truth_classifier.egg-info/top_level.txt

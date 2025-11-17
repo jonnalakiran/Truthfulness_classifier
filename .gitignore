@@ -1,0 +1,8 @@
+venv/
+__pycache__/
+*.pkl
+*.pyc
+eda/plots/binary_label_distribution.png eda/plots/label_distribution.png eda/plots/model_accuracy_comparison.png eda/plots/model_macro_f1_comparison.png eda/plots/speaker_affiliation_distribution.png eda/plots/statement_context_top15.png eda/plots/statement_length.png eda/plots/statement_length_by_label_box.png eda/plots/statement_length_hist.png eda/plots/subjects_count_hist.png eda/plots/top_speakers.png eda/plots/top_subjects.png eda/plots/truth_rate_by_affiliation.png
+*.docx
+*.pptx
+.env
